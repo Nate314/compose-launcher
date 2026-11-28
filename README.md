@@ -2,11 +2,7 @@
 
 A small launcher for Docker Compose projects: it picks free host ports, writes them (and random secrets on first run) to `.env`, runs `docker compose`, and prints the URLs. It exists so that several projects that all default to port 8080 can run side by side without editing anything.
 
-The launcher lives only in this repository. A project includes it as a **git submodule** and keeps just two tiny stub scripts and its own `run.conf`. Projects using it:
-
-- [site](https://github.com/Nate314/site)
-- [java-rest-example](https://github.com/Nate314/java-rest-example)
-- [EZPoll](https://github.com/Nate314/EZPoll)
+The launcher lives only in this repository. A project includes it as a **git submodule** and keeps just two tiny stub scripts and its own `run.conf`. The projects using it are listed in [PROJECTS.md](https://github.com/Nate314/compose-launcher/blob/projects/PROJECTS.md). That file lives on its own `projects` branch, so the commit a project pins never carries an outdated list.
 
 ## What is in this repository
 
@@ -54,7 +50,7 @@ In a PowerShell session use `run.ps1`. `bash ./run.sh` there resolves to `C:\WIN
 
 This starts the project as usual (or leaves it running), then runs `ngrok http <port>` for the project's port, so someone outside your network can open it. ngrok prints the public URL. Ctrl+C stops sharing, and the stack keeps running.
 
-- It works only when `run.conf` has exactly one `port` line, so the launcher never has to guess which port is the web entry point. With more ports it stops before starting anything and lists them. Of the projects using the launcher, site and quoridor have one port. java-rest-example (app, phpMyAdmin, MySQL) and EZPoll (client, socket server, API, MySQL, phpMyAdmin) have several, and EZPoll could not work through a single tunnel anyway, because the browser also talks to its socket server directly.
+- It works only when `run.conf` has exactly one `port` line, so the launcher never has to guess which port is the web entry point. With more ports it stops before starting anything and lists them. A project whose browser code also talks to a second port directly could not work through a single tunnel anyway.
 - It needs [ngrok](https://ngrok.com/download) installed, on the PATH, and signed in once with `ngrok config add-authtoken <token>`. Nothing else in the launcher needs ngrok.
 - Anything after `share` goes to ngrok, for example `./run.sh share --basic-auth "user:password"` to put a password in front of the page.
 - Everyone with the URL can use the project. These projects run with development settings and have no real access control, so share only while you need to.
@@ -95,9 +91,9 @@ There are no copies of the launcher to keep in sync. The stubs contain no launch
 | `port NAME DEFAULT` | A host port variable written to `.env`, and the port to start scanning from. The order of the lines is the order in which ports are picked. |
 | `url TEXT` | A line printed after `up`. Every `{NAME}` is replaced by the chosen port. The text is printed as written, so labels can be aligned with spaces. |
 | `secret NAME LENGTH [VOLUME]` | A random value of LENGTH letters and digits, written as `NAME` when the launcher creates `.env`. With VOLUME (a volume name from `docker-compose.yml`), it is skipped while that volume exists, see "Secrets". |
-| `note KEY\|KEY TEXT` | Prints TEXT after the ports were chosen when `.env` sets any of the keys. EZPoll uses it to warn about explicit `ALLOWED_ORIGINS` or `PUBLIC_SOCKET_URL` values. |
+| `note KEY\|KEY TEXT` | Prints TEXT after the ports were chosen when `.env` sets any of the keys. Useful to warn about explicit values that must match the chosen ports. |
 
-The config for java-rest-example:
+An example config:
 
 ```
 port APP_PORT 8080
@@ -117,7 +113,7 @@ secret JWT_SECRET 48
 secret DB_PASSWORD 32 mysql-data
 ```
 
-The port variable names must match the ones the project's `docker-compose.yml` interpolates (for example `"${APP_PORT:-8080}:8080"`). The real configs are in each project's root: [site](https://github.com/Nate314/site/blob/master/run.conf), [java-rest-example](https://github.com/Nate314/java-rest-example/blob/master/run.conf), [EZPoll](https://github.com/Nate314/EZPoll/blob/master/run.conf).
+The port variable names must match the ones the project's `docker-compose.yml` interpolates (for example `"${APP_PORT:-8080}:8080"`). For real configs, see the `run.conf` in the root of any [project using the launcher](https://github.com/Nate314/compose-launcher/blob/projects/PROJECTS.md).
 
 ## Secrets
 
@@ -147,7 +143,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\test.ps1 # Windows
 
 The exit code is 0 when every check passes, 1 when a check fails, and 2 when the tests could not start. They need Docker and ports 18080 to 18087 and 18095 free, so run one of them at a time. `tests/test.sh` also needs `python3`, `python` or PowerShell for the native listener: that is a requirement of the test, not of the launcher.
 
-Passing on Windows 11 in Git Bash, PowerShell 7 and Windows PowerShell 5.1. Not run on macOS or Linux yet, see [#3](https://github.com/Nate314/compose-launcher/issues/3). The stubs are not covered by these tests: they were checked by hand in the projects. Neither is a successful `share`, which needs an ngrok account and network access: it was checked by hand with quoridor.
+Passing on Windows 11 in Git Bash, PowerShell 7 and Windows PowerShell 5.1. Not run on macOS or Linux yet, see [#3](https://github.com/Nate314/compose-launcher/issues/3). The stubs are not covered by these tests: they were checked by hand in the projects. Neither is a successful `share`, which needs an ngrok account and network access: it was checked by hand.
 
 ## Why a submodule
 
